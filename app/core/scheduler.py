@@ -1,18 +1,20 @@
+# app/core/scheduler.py
 import asyncio
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
-from sqlalchemy import create_engine
-from app.core.database import engine
 from app.services.collector import collect_task
+from app.core.config import settings
 
-# 使用同步 engine 用于 jobstore
-sync_engine = create_engine(str(engine.url).replace("+asyncpg", ""))
-jobstores = {'default': SQLAlchemyJobStore(engine=sync_engine)}
+
+jobstores = {
+    'default': SQLAlchemyJobStore(url='postgresql://postgres:123456@localhost:5432/modus_db')
+}
 
 scheduler = AsyncIOScheduler(jobstores=jobstores)
 
 
 async def load_existing_tasks():
+    """从数据库加载已有任务到调度器"""
     from sqlalchemy import select
     from app.models.task import CollectionTask
     from app.core.database import AsyncSessionLocal
